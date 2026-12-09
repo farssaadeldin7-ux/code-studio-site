@@ -6,10 +6,11 @@
     <title>Code Studio — the AI Refactor Assistant, powered by Claude</title>
     <meta
       name="description"
-      content="Code Studio is an AI Refactor Assistant — concrete, idiomatic refactoring suggestions for any language, each led by a built-in 1–2 sentence explanation of why. Powered by Claude, bring-your-own-key. Available for WordPress, VS Code, the CLI, JetBrains, and Chrome/Edge."
+      content="AI Refactor Assistant powered by Claude: concrete, idiomatic refactoring suggestions for any language, each with a short why. VS Code-compatible editors and CLI."
     />
     <meta name="theme-color" content="#6a3df0" />
-    <link rel="icon" href="assets/icon.png" />
+    <link rel="icon" type="image/png" href="/assets/icon.png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
 
     <link rel="canonical" href="https://www.codestudioplugin.com/" />
 
@@ -21,10 +22,11 @@
       content="Concrete refactoring suggestions for any language, each led by a built-in explanation of why. Powered by Claude, bring your own API key."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="https://www.codestudioplugin.com/" />
-    <meta property="og:image" content="https://www.codestudioplugin.com/assets/banner.png" />
-    <meta property="og:image:width" content="772" />
-    <meta property="og:image:height" content="250" />
+    <meta property="og:image" content="https://www.codestudioplugin.com/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Code Studio — the AI Refactor Assistant, powered by Claude" />
 
     <!-- Twitter / X card -->
@@ -34,14 +36,45 @@
       name="twitter:description"
       content="Concrete refactoring suggestions for any language, each led by a built-in explanation of why. Powered by Claude, bring your own API key."
     />
-    <meta name="twitter:image" content="https://www.codestudioplugin.com/assets/banner.png" />
+    <meta name="twitter:image" content="https://www.codestudioplugin.com/assets/og-image.png" />
 
     <link rel="stylesheet" href="styles.css" />
     <script src="demo.js" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://www.codestudioplugin.com/#website",
+            "url": "https://www.codestudioplugin.com/",
+            "name": "Code Studio",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://www.codestudioplugin.com/#app",
+            "name": "Code Studio",
+            "description": "AI Refactor Assistant powered by Claude: concrete, idiomatic refactoring suggestions for any language, each led by a short explanation of why.",
+            "url": "https://www.codestudioplugin.com/",
+            "image": "https://www.codestudioplugin.com/assets/og-image.png",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Windows, macOS, Linux",
+            "author": { "@type": "Person", "name": "farseman" },
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "sameAs": [
+              "https://open-vsx.org/extension/farseman/code-studio",
+              "https://www.npmjs.com/package/@farseman/code-studio"
+            ]
+          }
+        ]
+      }
+    </script>
+
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href="#top">
+      <a class="brand" href="/">
         <img src="assets/icon.png" alt="" width="32" height="32" />
         <span>Code Studio</span>
       </a>
@@ -146,11 +179,6 @@
           is bring-your-own-key.
         </p>
         <div class="grid">
-          <a class="platform" href="https://wordpress.org/plugins/code-studio/" target="_blank" rel="noreferrer">
-            <h3>WordPress</h3>
-            <p>Plugin for the WP admin — a tool page plus settings.</p>
-            <span class="go">Get plugin →</span>
-          </a>
           <a class="platform" href="https://open-vsx.org/extension/farseman/code-studio" target="_blank" rel="noreferrer">
             <h3>VS Code-compatible</h3>
             <p>Right-click a selection → Refactor. Live on Open VSX for VSCodium, Cursor, Windsurf & Gitpod.</p>
@@ -162,21 +190,26 @@
             <code class="install">npm i -g @farseman/code-studio</code>
             <span class="go">Get on npm →</span>
           </a>
-          <a class="platform" href="https://plugins.jetbrains.com/search?search=code%20studio" target="_blank" rel="noreferrer">
+          <div class="platform soon">
+            <h3>WordPress</h3>
+            <p>Plugin for the WP admin — a tool page plus settings.</p>
+            <span class="go">Coming soon</span>
+          </div>
+          <div class="platform soon">
             <h3>JetBrains</h3>
             <p>IntelliJ, PyCharm, WebStorm, Android Studio & more.</p>
-            <span class="go">Get plugin →</span>
-          </a>
-          <a class="platform" href="https://chrome.google.com/webstore/search/code%20studio%20claude" target="_blank" rel="noreferrer">
+            <span class="go">Coming soon</span>
+          </div>
+          <div class="platform soon">
             <h3>Chrome / Edge</h3>
             <p>Paste code in the popup, hit Refactor, stream the answer.</p>
-            <span class="go">Get extension →</span>
-          </a>
-          <a class="platform soon">
+            <span class="go">Coming soon</span>
+          </div>
+          <div class="platform soon">
             <h3>More coming</h3>
-            <p>Slack, Cursor, and other platforms are on the way.</p>
+            <p>Slack and other platforms are on the way.</p>
             <span class="go">Stay tuned</span>
-          </a>
+          </div>
         </div>
       </section>
 
