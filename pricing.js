@@ -44,6 +44,16 @@ for (const section of document.querySelectorAll(".pricing")) {
   (async () => {
     try {
       const catalog = await api("GET", `/v1/catalog/${pluginId}`);
+      // A buy button for a plan the live service doesn't know yet (e.g. a
+      // yearly tier shipped to the site before the billing deploy) must not
+      // offer a checkout that would 404.
+      const known = new Set(catalog.plans.map((p) => p.id));
+      for (const btn of section.querySelectorAll(".buy")) {
+        if (!known.has(btn.dataset.plan)) {
+          btn.disabled = true;
+          btn.textContent = "Coming soon";
+        }
+      }
       for (const plan of catalog.plans) {
         const el = section.querySelector(`[data-price="${plan.id}"]`);
         if (el && plan.price) el.textContent = dollars(plan.price);
