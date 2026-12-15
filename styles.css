@@ -528,6 +528,29 @@ h2 {
   opacity: 0.55;
   cursor: default;
 }
+.mini-seats {
+  color: var(--muted);
+  font-size: 12px;
+}
+.buy-yearly {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: underline;
+  padding: 2px 0 0;
+}
+.buy-yearly strong {
+  color: inherit;
+  font-weight: 600;
+}
+.buy-yearly:disabled {
+  opacity: 0.55;
+  cursor: default;
+  text-decoration: none;
+}
 .checkout-note {
   min-height: 0;
   margin-top: 14px;
