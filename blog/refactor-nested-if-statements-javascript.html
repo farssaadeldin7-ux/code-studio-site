@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How to Refactor Nested If Statements in JavaScript — Code Studio Blog</title>
+    <meta
+      name="description"
+      content="Learn how to refactor nested if statements in JavaScript with guard clauses, named conditions, lookup tables and optional chaining, plus a test that proves behaviour is unchanged."
+    />
+    <meta name="theme-color" content="#6a3df0" />
+    <link rel="icon" type="image/png" href="/assets/icon.png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+
+    <link rel="canonical" href="https://www.codestudioplugin.com/blog/refactor-nested-if-statements-javascript.html" />
+
+    <meta property="og:site_name" content="Code Studio" />
+    <meta property="og:title" content="How to Refactor Nested If Statements in JavaScript" />
+    <meta
+      property="og:description"
+      content="Learn how to refactor nested if statements in JavaScript with guard clauses, named conditions, lookup tables and optional chaining, plus a test that proves behaviour is unchanged."
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://www.codestudioplugin.com/blog/refactor-nested-if-statements-javascript.html" />
+    <meta property="og:image" content="https://www.codestudioplugin.com/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="article:published_time" content="2027-01-01" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="How to Refactor Nested If Statements in JavaScript" />
+    <meta
+      name="twitter:description"
+      content="Learn how to refactor nested if statements in JavaScript with guard clauses, named conditions, lookup tables and optional chaining, plus a test that proves behaviour is unchanged."
+    />
+    <meta name="twitter:image" content="https://www.codestudioplugin.com/assets/og-image.png" />
+
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "@id": "https://www.codestudioplugin.com/blog/refactor-nested-if-statements-javascript.html#article",
+        "headline": "How to Refactor Nested If Statements in JavaScript",
+        "description": "Learn how to refactor nested if statements in JavaScript with guard clauses, named conditions, lookup tables and optional chaining, plus a test that proves behaviour is unchanged.",
+        "image": "https://www.codestudioplugin.com/assets/og-image.png",
+        "datePublished": "2027-01-01",
+        "dateModified": "2027-01-01",
+        "author": { "@type": "Person", "name": "farseman" },
+        "publisher": {
+          "@type": "Organization",
+          "name": "Code Studio",
+          "url": "https://www.codestudioplugin.com/"
+        },
+        "mainEntityOfPage": "https://www.codestudioplugin.com/blog/refactor-nested-if-statements-javascript.html",
+        "isPartOf": { "@id": "https://www.codestudioplugin.com/#website" }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">
+        <img src="/assets/icon.png" alt="" width="32" height="32" />
+        <span>Code Studio</span>
+      </a>
+      <nav>
+        <a href="/#features">Features</a>
+        <a href="/#platforms">Get it</a>
+        <a href="/blog/">Blog</a>
+        <a href="/pricing.html">Pricing</a>
+      </nav>
+    </header>
+
+    <main class="post">
+      <article>
+        <p class="eyebrow">JavaScript · Refactoring</p>
+        <h1>How to Refactor Nested If Statements in JavaScript</h1>
+        <p class="post-meta">By farseman · 1 January 2027 · 6 min read</p>
+
+        <p class="lede">
+          Nested if statements rarely start out nested. Each new rule adds one
+          more level, until the line that matters sits five braces deep. Here
+          are five ways to flatten them in JavaScript, the bug each one can
+          introduce, and a quick way to check that nothing changed.
+        </p>
+
+        <h2>Why nested ifs are hard to read</h2>
+        <p>
+          Indentation is only the visible part. To understand a line inside
+          four nested conditions, you have to remember all four. The matching
+          <code>else</code> blocks make it worse, because each one sits far
+          from the condition it answers. Take this function:
+        </p>
+        <pre><code>function getDiscount(user, cart) {
+  if (user) {
+    if (user.active) {
+      if (cart.items.length &gt; 0) {
+        if (user.plan === "pro") {
+          return 0.2;
+        } else {
+          return 0.1;
+        }
+      } else {
+        return 0;
+      }
+    } else {
+      return 0;
+    }
+  } else {
+    throw new Error("User required");
+  }
+}</code></pre>
+        <p>
+          The error for a missing user is the first check and the last line.
+          Everything between them is one short rule, buried.
+        </p>
+
+        <h2>1. Replace nesting with guard clauses</h2>
+        <p>
+          A guard clause handles a special case and leaves immediately. Invert
+          each outer condition, return or throw early, and the main path moves
+          back to the left margin:
+        </p>
+        <pre><code>function getDiscount(user, cart) {
+  if (!user) throw new Error("User required");
+  if (!user.active) return 0;
+  if (cart.items.length === 0) return 0;
+
+  return user.plan === "pro" ? 0.2 : 0.1;
+}</code></pre>
+        <p>
+          <strong>Watch out for:</strong> the order of the guards. The original
+          never looked at <code>cart</code> for an inactive user. If you move
+          the cart check to the top, an inactive user with no cart gets a
+          <code>TypeError</code> instead of <code>0</code>. Keep the checks in
+          their original order, outermost first.
+        </p>
+        <p>
+          The same idea works in loops, where <code>continue</code> takes the
+          place of <code>return</code>.
+        </p>
+
+        <h2>2. Merge conditions and give them a name</h2>
+        <p>
+          If two nested ifs have no <code>else</code> and nothing between them,
+          they are one condition written on two lines. Join them with
+          <code>&amp;&amp;</code>, then name the result so that the
+          <code>if</code> reads as a sentence:
+        </p>
+        <pre><code>// Before
+if (order.paid) {
+  if (!order.shippedAt) {
+    cancel(order);
+  }
+}
+
+// After
+const isAwaitingShipment = order.paid &amp;&amp; !order.shippedAt;
+if (isAwaitingShipment) cancel(order);</code></pre>
+        <p>
+          <strong>Watch out for:</strong> negating a combined condition. The
+          opposite of <code>a &amp;&amp; b</code> is
+          <code>!a || !b</code>, not <code>!a &amp;&amp; !b</code>. It is an
+          easy slip when you turn a merged condition into a guard clause.
+        </p>
+
+        <h2>3. Swap an if/else ladder for a lookup table</h2>
+        <p>
+          When every branch compares the same variable with a different value,
+          you are looking at data written as control flow. Move it into a
+          <code>Map</code>:
+        </p>
+        <pre><code>// Before
+function shippingDays(method) {
+  if (method === "pickup") {
+    return 0;
+  } else {
+    if (method === "express") {
+      return 1;
+    } else {
+      if (method === "standard") {
+        return 4;
+      } else {
+        return 7;
+      }
+    }
+  }
+}
+
+// After
+const SHIPPING_DAYS = new Map([
+  ["pickup", 0],
+  ["express", 1],
+  ["standard", 4],
+]);
+
+function shippingDays(method) {
+  return SHIPPING_DAYS.get(method) ?? 7;
+}</code></pre>
+        <p>
+          <strong>Watch out for:</strong> two traps here. Writing
+          <code>|| 7</code> instead of <code>?? 7</code> would turn pickup's
+          <code>0</code> into <code>7</code>, because zero is falsy. And a plain
+          object in place of the <code>Map</code> inherits keys such as
+          <code>"constructor"</code>, so an unexpected input can return a
+          function instead of your default.
+        </p>
+        <p>
+          If the branches run different code rather than return different
+          values, store functions in the table, or use a <code>switch</code>.
+          Both are flatter than a ladder.
+        </p>
+
+        <h2>4. Use optional chaining for existence checks</h2>
+        <p>
+          Some nesting exists only to avoid reading a property of
+          <code>undefined</code>. Optional chaining does that in one line:
+        </p>
+        <pre><code>// Before
+function getCity(user) {
+  if (user) {
+    if (user.address) {
+      return user.address.city;
+    }
+  }
+  return undefined;
+}
+
+// After
+const getCity = (user) =&gt; user?.address?.city;</code></pre>
+        <p>
+          <strong>Watch out for:</strong> values that are falsy but not
+          missing. <code>if (user)</code> stops on any falsy value, while
+          <code>?.</code> stops only on <code>null</code> and
+          <code>undefined</code>. The two versions agree when each step is
+          either an object or missing. They can differ if your data uses an
+          empty string or <code>false</code> to mean "nothing". Also resist
+          adding <code>?.</code> where a value should always exist, because it
+          turns a loud error into a quiet <code>undefined</code>.
+        </p>
+
+        <h2>5. Extract the inner block into a function</h2>
+        <p>
+          Sometimes the nesting is real: a loop, a condition, then a decision
+          about each item. Give the inner decision its own function, and
+          guard clauses become available again, since the new function can
+          return early without ending the loop:
+        </p>
+        <pre><code>// Before
+function sendReminders(invoices, today) {
+  for (const invoice of invoices) {
+    if (!invoice.paid) {
+      if (invoice.dueDate &lt; today) {
+        if (invoice.remindersSent &lt; 3) {
+          sendReminder(invoice);
+        }
+      }
+    }
+  }
+}
+
+// After
+function needsReminder(invoice, today) {
+  if (invoice.paid) return false;
+  if (invoice.dueDate &gt;= today) return false;
+  return invoice.remindersSent &lt; 3;
+}
+
+function sendReminders(invoices, today) {
+  for (const invoice of invoices) {
+    if (needsReminder(invoice, today)) sendReminder(invoice);
+  }
+}</code></pre>
+        <p>
+          You can now test the rule without sending anything.
+        </p>
+        <p>
+          <strong>Watch out for:</strong> flipped comparisons. The opposite of
+          <code>&lt;</code> is <code>&gt;=</code>, not <code>&gt;</code>. And
+          if a <code>dueDate</code> can be missing, even the correct flip
+          misbehaves: comparisons with <code>undefined</code> are always false,
+          so <code>undefined &lt; today</code> and
+          <code>undefined &gt;= today</code> both fail. The old code would skip
+          that invoice, and the new code would send a reminder. When missing
+          values are possible, write
+          <code>!(invoice.dueDate &lt; today)</code> or check for them first.
+        </p>
+
+        <h2>Which technique should you use?</h2>
+        <ul>
+          <li><strong>Outer checks reject bad or special cases:</strong> guard
+              clauses.</li>
+          <li><strong>Nested ifs with no else:</strong> merge and name the
+              condition.</li>
+          <li><strong>One variable, many values:</strong> a lookup table.</li>
+          <li><strong>Checking that something exists:</strong> optional
+              chaining.</li>
+          <li><strong>Nesting inside a loop or a long function:</strong>
+              extract a function.</li>
+        </ul>
+        <p>
+          Start with guard clauses. They often remove enough nesting that you
+          can stop there.
+        </p>
+
+        <h2>Prove the behaviour did not change</h2>
+        <p>
+          Branching code has one big advantage: the interesting inputs are
+          usually few enough to list. Keep the old version for a moment, run
+          both against every combination, and compare the results, errors
+          included:
+        </p>
+        <pre><code>import assert from "node:assert/strict";
+
+const users = [null];
+for (const active of [true, false]) {
+  for (const plan of ["pro", "free"]) users.push({ active, plan });
+}
+const carts = [undefined, { items: [] }, { items: ["book"] }];
+
+const run = (fn, ...args) =&gt; {
+  try {
+    return { value: fn(...args) };
+  } catch (error) {
+    return { error: error.message };
+  }
+};
+
+for (const user of users) {
+  for (const cart of carts) {
+    assert.deepEqual(
+      run(getDiscount, user, cart),
+      run(getDiscountOld, user, cart),
+    );
+  }
+}</code></pre>
+        <p>
+          That is 15 combinations in a few lines, and the
+          <code>undefined</code> cart is there to catch the guard-order mistake
+          from the first section. Once it passes, delete the old function and
+          keep the useful cases as ordinary tests.
+        </p>
+
+        <h2>Catch deep nesting with ESLint</h2>
+        <p>
+          ESLint has built-in rules for this. <code>max-depth</code> limits how
+          deep blocks can go, <code>no-else-return</code> flags an
+          <code>else</code> after a <code>return</code>, and
+          <code>no-lonely-if</code> flags an <code>if</code> sitting alone
+          inside an <code>else</code>:
+        </p>
+        <pre><code>// eslint.config.js
+export default [
+  {
+    rules: {
+      "max-depth": ["warn", 3],
+      "no-else-return": ["warn", { allowElseIf: false }],
+      "no-lonely-if": "warn",
+    },
+  },
+];</code></pre>
+        <p>
+          Start with warnings on an existing codebase.
+        </p>
+
+        <h2>When to leave nested ifs alone</h2>
+        <p>
+          Two levels that mirror a real decision are fine, especially when both
+          branches matter equally and neither is a special case. Leave code
+          alone, too, if it is stable and nobody needs to change it. Nested
+          ternaries are not an improvement either: they hide the same depth
+          with less punctuation.
+        </p>
+
+        <h2>Using AI to flatten conditionals</h2>
+        <p>
+          This is a good job for an AI assistant, because the code is
+          self-contained and the techniques are well known. The risks are the
+          ones above: reordered guards, flipped comparisons and falsy values.
+          Ask for one change at a time and run the comparison test after each.
+          <a href="/">Code Studio</a> suits that way of working: select a
+          function, hit <strong>Refactor</strong>, and the suggestions open
+          with a short explanation of why the code should change, so you can
+          judge the reasoning before the diff. It uses your own Anthropic API
+          key, and the core tools are free to try (see
+          <a href="/pricing.html">plans and pricing</a>).
+        </p>
+        <p>
+          If the function has no tests and a long history, read our guide to
+          <a href="/blog/how-to-refactor-legacy-code-with-ai.html">refactoring legacy code with AI</a>
+          before you start.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn primary" href="/#platforms">Get Code Studio</a>
+          <a class="btn ghost" href="/blog/">More from the blog</a>
+        </div>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Code Studio by farseman · Powered by Claude ·
+        <a href="https://www.npmjs.com/package/@farseman/code-studio" target="_blank" rel="noreferrer">CLI on npm</a> ·
+        <a href="https://open-vsx.org/extension/farseman/code-studio" target="_blank" rel="noreferrer">Extension on Open VSX</a> ·
+        <a href="/blog/">Blog</a> ·
+        <a href="/privacy.html">Privacy</a>
+      </p>
+    </footer>
+  </body>
+</html>
