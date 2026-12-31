@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JSDoc Best Practices: How to Write Comments Worth Reading — Code Studio Blog</title>
+    <meta
+      name="description"
+      content="JSDoc best practices with working examples: what to document, when to skip types, how to use @typedef, @throws and @example, and how to catch stale comments."
+    />
+    <meta name="theme-color" content="#6a3df0" />
+    <link rel="icon" type="image/png" href="/assets/icon.png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+
+    <link rel="canonical" href="https://www.codestudioplugin.com/blog/jsdoc-best-practices.html" />
+
+    <meta property="og:site_name" content="Code Studio" />
+    <meta property="og:title" content="JSDoc Best Practices: How to Write Comments Worth Reading" />
+    <meta
+      property="og:description"
+      content="JSDoc best practices with working examples: what to document, when to skip types, how to use @typedef, @throws and @example, and how to catch stale comments."
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://www.codestudioplugin.com/blog/jsdoc-best-practices.html" />
+    <meta property="og:image" content="https://www.codestudioplugin.com/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="article:published_time" content="2026-12-31" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="JSDoc Best Practices: How to Write Comments Worth Reading" />
+    <meta
+      name="twitter:description"
+      content="JSDoc best practices with working examples: what to document, when to skip types, how to use @typedef, @throws and @example, and how to catch stale comments."
+    />
+    <meta name="twitter:image" content="https://www.codestudioplugin.com/assets/og-image.png" />
+
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "@id": "https://www.codestudioplugin.com/blog/jsdoc-best-practices.html#article",
+        "headline": "JSDoc Best Practices: How to Write Comments Worth Reading",
+        "description": "JSDoc best practices with working examples: what to document, when to skip types, how to use @typedef, @throws and @example, and how to catch stale comments.",
+        "image": "https://www.codestudioplugin.com/assets/og-image.png",
+        "datePublished": "2026-12-31",
+        "dateModified": "2026-12-31",
+        "author": { "@type": "Person", "name": "farseman" },
+        "publisher": {
+          "@type": "Organization",
+          "name": "Code Studio",
+          "url": "https://www.codestudioplugin.com/"
+        },
+        "mainEntityOfPage": "https://www.codestudioplugin.com/blog/jsdoc-best-practices.html",
+        "isPartOf": { "@id": "https://www.codestudioplugin.com/#website" }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">
+        <img src="/assets/icon.png" alt="" width="32" height="32" />
+        <span>Code Studio</span>
+      </a>
+      <nav>
+        <a href="/#features">Features</a>
+        <a href="/#platforms">Get it</a>
+        <a href="/blog/">Blog</a>
+        <a href="/pricing.html">Pricing</a>
+      </nav>
+    </header>
+
+    <main class="post">
+      <article>
+        <p class="eyebrow">JavaScript · Documentation</p>
+        <h1>JSDoc Best Practices: How to Write Comments Worth Reading</h1>
+        <p class="post-meta">By farseman · 31 December 2026 · 6 min read</p>
+
+        <p class="lede">
+          Most bad JSDoc is not wrong. It just repeats the function name in a
+          longer sentence. These practices help you write comments that tell
+          callers something new, and let your tools catch the ones that go
+          stale.
+        </p>
+
+        <h2>1. Say what the signature cannot</h2>
+        <p>
+          A reader can already see the function name and its parameters. Spend
+          the comment on what they cannot see: units, side effects, edge cases
+          and the conditions under which calling it is a mistake.
+        </p>
+        <pre><code>// Before: every line restates the code
+/**
+ * Retry function.
+ * @param request - The request.
+ * @param options - The options.
+ */
+
+// After
+/**
+ * Retries a request until it succeeds or the attempts run out.
+ *
+ * Only safe for idempotent requests: a timed-out call may still have
+ * reached the server.
+ *
+ * @template T
+ * @param {() =&gt; Promise&lt;T&gt;} request - Called once per attempt.
+ * @param {object} [options]
+ * @param {number} [options.attempts=3] - Total tries, including the first.
+ * @param {number} [options.delayMs=200] - Wait between tries, in milliseconds.
+ * @returns {Promise&lt;T&gt;} The first successful result.
+ * @throws {RangeError} If `attempts` is less than 1.
+ */
+export async function retry(request, { attempts = 3, delayMs = 200 } = {}) {</code></pre>
+        <p>
+          "Total tries, including the first" settles a question that would
+          otherwise send every caller into the source. The warning about
+          idempotent requests could prevent a double charge. Neither fact is
+          visible in the signature.
+        </p>
+
+        <h2>2. Make the first sentence stand alone</h2>
+        <p>
+          Editors show your comment in a small hover box, often while the
+          reader is halfway through typing a call. Open with one sentence that
+          says what the function does, starting with a verb: "Retries",
+          "Converts", "Returns". Leave a blank line, then add detail for those
+          who need it. If you cannot write that sentence without "and", the
+          function may be doing two jobs.
+        </p>
+
+        <h2>3. Use types in JavaScript, skip them in TypeScript</h2>
+        <p>
+          In a plain <code>.js</code> file, JSDoc types do real work. VS Code
+          uses them for autocomplete, and the TypeScript compiler can check
+          them. In a <code>.ts</code> file the signature already has the
+          types, and the compiler does not use the ones in your comment, so a
+          second copy can only drift. Keep the description and drop the braces:
+        </p>
+        <pre><code>/**
+ * Applies a discount to a price.
+ *
+ * @param priceCents - Price before tax, in cents.
+ * @param percent - From 0 to 100, not 0 to 1.
+ */
+function discount(priceCents: number, percent: number): number {</code></pre>
+
+        <h2>4. Name your object shapes with @typedef</h2>
+        <p>
+          <code>@param {object} invoice</code> tells the caller almost
+          nothing. If a shape appears in more than one function, define it once
+          and refer to it by name:
+        </p>
+        <pre><code>/**
+ * @typedef {object} Invoice
+ * @property {string} id
+ * @property {number} totalCents - Total including tax, in cents.
+ * @property {Date | null} paidAt - `null` until payment clears.
+ */
+
+/**
+ * @param {Invoice[]} invoices
+ * @returns {Invoice[]} Unpaid invoices, in their original order.
+ */
+export function unpaid(invoices) {
+  return invoices.filter((invoice) =&gt; invoice.paidAt === null);
+}</code></pre>
+        <p>
+          Notice that <code>id</code> and <code>invoices</code> have no
+          description. The name and type already say enough, and "The
+          invoices" would be filler.
+        </p>
+
+        <h2>5. Document failure as carefully as success</h2>
+        <p>
+          JavaScript has no checked exceptions, so nothing in the signature
+          warns a caller that a function throws. Use <code>@throws</code> for
+          errors the caller could reasonably handle, and say what triggers
+          them. Do the same for quieter outcomes. Does a failed lookup return
+          <code>null</code>, <code>undefined</code> or an empty array? Put the
+          answer in <code>@returns</code>.
+        </p>
+
+        <h2>6. Add an @example when the output is not obvious</h2>
+        <p>
+          For parsing, formatting and anything with options, two lines of
+          example beat a paragraph of prose. Include one ordinary case and one
+          awkward one:
+        </p>
+        <pre><code>/**
+ * Converts a title to a URL slug.
+ *
+ * @param {string} title
+ * @returns {string} The slug, or an empty string if nothing survives.
+ * @example
+ * slugify("Hello, World!"); // "hello-world"
+ * slugify("???");           // ""
+ */
+export function slugify(title) {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}</code></pre>
+        <p>
+          Examples go stale like any other comment, so copy them from a
+          passing test where you can.
+        </p>
+
+        <h2>7. Give @deprecated a way out</h2>
+        <p>
+          Many editors strike through calls to a function tagged
+          <code>@deprecated</code>. That tells people to stop, but not what to
+          do next. Always name the replacement:
+          <code>@deprecated Use {@link retry} instead.</code>
+        </p>
+
+        <h2>8. Let tools catch stale JSDoc</h2>
+        <p>
+          Somebody renames a parameter, the comment keeps the old name, and
+          now the documentation lies. You do not need discipline to prevent
+          this, just a compiler. Add <code>// @ts-check</code> to the top of a
+          single JavaScript file, or check a whole folder with a
+          <code>tsconfig.json</code>:
+        </p>
+        <pre><code>{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true
+  },
+  "include": ["src"]
+}</code></pre>
+        <p>
+          Running <code>npx tsc</code> now reports a <code>@param</code> whose
+          name matches no parameter, as well as calls that pass the wrong
+          type. Expect plenty of errors the first time on an older project;
+          going file by file with <code>// @ts-check</code> is gentler.
+        </p>
+        <p>
+          If you use ESLint,
+          <a href="https://github.com/gajus/eslint-plugin-jsdoc" target="_blank" rel="noreferrer">eslint-plugin-jsdoc</a>
+          covers similar ground without type checking:
+        </p>
+        <pre><code>import jsdoc from "eslint-plugin-jsdoc";
+
+export default [
+  {
+    files: ["src/**/*.js"],
+    plugins: { jsdoc },
+    rules: {
+      "jsdoc/check-param-names": "error",
+      "jsdoc/check-tag-names": "error",
+    },
+  },
+];</code></pre>
+        <p>
+          Think twice before enabling rules that <em>require</em> a comment on
+          every function. They are easy to satisfy with filler, and filler
+          teaches people to ignore the comments that matter.
+        </p>
+
+        <h2>What not to document</h2>
+        <ul>
+          <li><strong>Small private helpers</strong> with a clear name. A
+              better name usually beats a comment.</li>
+          <li><strong>How the code works, step by step.</strong> That belongs
+              in inline comments, next to the lines it explains.</li>
+          <li><strong>Change history and author names.</strong> Git already
+              keeps both, and keeps them accurate.</li>
+        </ul>
+        <p>
+          Start with exported functions, since their callers are the least
+          likely to have the source open.
+        </p>
+
+        <h2>Using AI to write JSDoc</h2>
+        <p>
+          An AI assistant is good at the mechanical part: listing parameters,
+          inferring types and drafting a first sentence. It cannot know what
+          the code does not show, such as why a limit is 50 or which caller
+          depends on the sort order. Treat the output as a draft, check every
+          <code>@throws</code> and default against the code, then add the
+          context only you have.
+        </p>
+        <p>
+          <a href="/">Code Studio</a> fits that workflow: select a function,
+          hit <strong>Document</strong>, and Claude drafts the comment in the
+          language's usual style, JSDoc included. It runs on your own Anthropic
+          API key, and the core tools are free to try (see
+          <a href="/pricing.html">plans and pricing</a>).
+        </p>
+        <p>
+          If a function is hard to describe, the comment may not be the
+          problem. Clean up the code first; our guide to
+          <a href="/blog/how-to-refactor-legacy-code-with-ai.html">refactoring legacy code with AI</a>
+          shows how to do that without changing what it does.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn primary" href="/#platforms">Get Code Studio</a>
+          <a class="btn ghost" href="/blog/">More from the blog</a>
+        </div>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Code Studio by farseman · Powered by Claude ·
+        <a href="https://www.npmjs.com/package/@farseman/code-studio" target="_blank" rel="noreferrer">CLI on npm</a> ·
+        <a href="https://open-vsx.org/extension/farseman/code-studio" target="_blank" rel="noreferrer">Extension on Open VSX</a> ·
+        <a href="/blog/">Blog</a> ·
+        <a href="/privacy.html">Privacy</a>
+      </p>
+    </footer>
+  </body>
+</html>

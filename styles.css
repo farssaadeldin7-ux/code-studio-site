@@ -639,3 +639,11 @@ h2 {
 .post .cta-row {
   margin-top: 2.4rem;
 }
+.post pre {
+  overflow-x: auto;
+  padding: 1rem;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
