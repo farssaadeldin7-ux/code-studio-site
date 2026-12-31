@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Python Code Smells: 7 Examples and How to Fix Them — Code Studio Blog</title>
+    <meta
+      name="description"
+      content="Seven common Python code smells with before-and-after examples: mutable defaults, broad excepts, deep nesting, flag arguments and more, plus the Ruff rules that catch them."
+    />
+    <meta name="theme-color" content="#6a3df0" />
+    <link rel="icon" type="image/png" href="/assets/icon.png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+
+    <link rel="canonical" href="https://www.codestudioplugin.com/blog/python-code-smells.html" />
+
+    <meta property="og:site_name" content="Code Studio" />
+    <meta property="og:title" content="Python Code Smells: 7 Examples and How to Fix Them" />
+    <meta
+      property="og:description"
+      content="Seven common Python code smells with before-and-after examples: mutable defaults, broad excepts, deep nesting, flag arguments and more, plus the Ruff rules that catch them."
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://www.codestudioplugin.com/blog/python-code-smells.html" />
+    <meta property="og:image" content="https://www.codestudioplugin.com/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="article:published_time" content="2026-12-31" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Python Code Smells: 7 Examples and How to Fix Them" />
+    <meta
+      name="twitter:description"
+      content="Seven common Python code smells with before-and-after examples: mutable defaults, broad excepts, deep nesting, flag arguments and more, plus the Ruff rules that catch them."
+    />
+    <meta name="twitter:image" content="https://www.codestudioplugin.com/assets/og-image.png" />
+
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "@id": "https://www.codestudioplugin.com/blog/python-code-smells.html#article",
+        "headline": "Python Code Smells: 7 Examples and How to Fix Them",
+        "description": "Seven common Python code smells with before-and-after examples: mutable defaults, broad excepts, deep nesting, flag arguments and more, plus the Ruff rules that catch them.",
+        "image": "https://www.codestudioplugin.com/assets/og-image.png",
+        "datePublished": "2026-12-31",
+        "dateModified": "2026-12-31",
+        "author": { "@type": "Person", "name": "farseman" },
+        "publisher": {
+          "@type": "Organization",
+          "name": "Code Studio",
+          "url": "https://www.codestudioplugin.com/"
+        },
+        "mainEntityOfPage": "https://www.codestudioplugin.com/blog/python-code-smells.html",
+        "isPartOf": { "@id": "https://www.codestudioplugin.com/#website" }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">
+        <img src="/assets/icon.png" alt="" width="32" height="32" />
+        <span>Code Studio</span>
+      </a>
+      <nav>
+        <a href="/#features">Features</a>
+        <a href="/#platforms">Get it</a>
+        <a href="/blog/">Blog</a>
+        <a href="/pricing.html">Pricing</a>
+      </nav>
+    </header>
+
+    <main class="post">
+      <article>
+        <p class="eyebrow">Python · Code quality</p>
+        <h1>Python Code Smells: 7 Examples and How to Fix Them</h1>
+        <p class="post-meta">By farseman · 31 December 2026 · 6 min read</p>
+
+        <p class="lede">
+          A code smell is not a bug. It is a pattern that makes bugs easier to
+          write and harder to see. Here are seven that turn up constantly in
+          Python, with a fix for each and advice on what to leave alone.
+        </p>
+
+        <h2>What counts as a code smell?</h2>
+        <p>
+          A bug gives the wrong answer. A style issue is about how code looks,
+          and a formatter can settle it. A smell sits in between: the code
+          gives the right answer today, but its structure makes the next change
+          riskier than it needs to be. That makes a smell a prompt to look
+          closer, not a verdict. The useful question is always "what goes
+          wrong when somebody edits this?" If you cannot name anything, move on.
+        </p>
+
+        <h2>1. Mutable default arguments</h2>
+        <p>
+          Python evaluates default values once, when the function is defined.
+          A list or dict default is therefore shared by every call that does
+          not pass its own.
+        </p>
+        <pre><code># Before: the second call returns ["a", "b"]
+def add_tag(tag, tags=[]):
+    tags.append(tag)
+    return tags
+
+# After
+def add_tag(tag, tags=None):
+    tags = [] if tags is None else tags
+    tags.append(tag)
+    return tags</code></pre>
+        <p>
+          This is the one smell here that is usually a live bug. Before you
+          fix it, check that nobody is using the shared default as an
+          accidental cache.
+        </p>
+
+        <h2>2. Exceptions that catch everything</h2>
+        <p>
+          A bare <code>except:</code> also catches
+          <code>KeyboardInterrupt</code> and <code>SystemExit</code>.
+          <code>except Exception: pass</code> is only slightly better: a typo
+          inside the <code>try</code> block now looks like a missing file.
+        </p>
+        <pre><code># Before
+def load_config(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except:
+        return {}
+
+# After
+def load_config(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}</code></pre>
+        <p>
+          The new version raises on malformed JSON instead of silently running
+          with an empty config. That is probably what you want, but it is a
+          behaviour change, so give it its own commit. Broad handlers are
+          still reasonable at the outer edge of a program, such as a worker
+          loop, provided they log the traceback.
+        </p>
+
+        <h2>3. Deeply nested conditionals</h2>
+        <p>
+          Every level of indentation is one more condition the reader has to
+          hold in their head. Guard clauses deal with the exceptional cases
+          first and leave the main path flat.
+        </p>
+        <pre><code># Before
+def shipping_cost(order):
+    if order is not None:
+        if order.items:
+            if order.total &lt; 50:
+                return 5
+            else:
+                return 0
+        else:
+            return 0
+    else:
+        return 0
+
+# After
+def shipping_cost(order):
+    if order is None or not order.items:
+        return 0
+    return 5 if order.total &lt; 50 else 0</code></pre>
+        <p>
+          When you flatten conditions, compare the edge cases as well as the
+          main path. Here those are no order, an empty order, and a total of
+          exactly 50. Swapping <code>&lt;</code> for <code>&lt;=</code> while
+          inverting a condition is the classic way to break this refactor.
+        </p>
+
+        <h2>4. Boolean flag arguments</h2>
+        <p>
+          <code>export(report, True, False)</code> tells the reader nothing.
+          The cheap fix is a bare <code>*</code> in the signature, which makes
+          the flags keyword-only:
+        </p>
+        <pre><code># Before
+def export(report, compress, overwrite): ...
+
+# After: export(report, compress=True, overwrite=False)
+def export(report, *, compress=False, overwrite=False): ...</code></pre>
+        <p>
+          If a flag switches between two mostly unrelated bodies, go further
+          and split the function in two. Making arguments keyword-only breaks
+          positional callers, so search for call sites first, and be careful
+          with a public API.
+        </p>
+
+        <h2>5. Membership tests against a list in a loop</h2>
+        <p>
+          <code>x in some_list</code> scans the list from the start. Inside a
+          loop, that scan repeats for every item, so the work grows with the
+          product of the two sizes. A set lookup takes roughly constant time
+          on average.
+        </p>
+        <pre><code># Before
+def new_users(users, existing_ids):
+    return [u for u in users if u.id not in existing_ids]
+
+# After
+def new_users(users, existing_ids):
+    existing = set(existing_ids)
+    return [u for u in users if u.id not in existing]</code></pre>
+        <p>
+          The values must be hashable for this to work. If the list will only
+          ever hold a handful of items, leave it: the list is fine.
+        </p>
+
+        <h2>6. Dictionaries standing in for objects</h2>
+        <p>
+          When the same dict travels through five functions, its structure
+          lives only in people's memories. A misspelled key becomes a
+          <code>KeyError</code> at runtime, or a quiet <code>None</code> if
+          someone used <code>.get()</code>.
+        </p>
+        <pre><code># Before
+user = {"name": "Ada", "email": "ada@example.com"}
+
+# After
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class User:
+    name: str
+    email: str
+
+user = User(name="Ada", email="ada@example.com")</code></pre>
+        <p>
+          Your editor can now autocomplete the fields and a type checker can
+          flag the typo. Dataclasses do not validate types at runtime, so
+          untrusted input still needs checking at the boundary. If the data
+          must remain a dict, <code>TypedDict</code> gives you the static
+          checks without changing the runtime object.
+        </p>
+
+        <h2>7. Functions that do several jobs</h2>
+        <p>
+          Length is a symptom; mixed responsibilities are the problem. A
+          useful tell is comments that act as section headings:
+          <code># parse</code>, <code># calculate</code>, <code># save</code>.
+        </p>
+        <pre><code># Before
+def report(path):
+    # parse
+    with open(path) as f:
+        amounts = [float(line) for line in f if line.strip()]
+    # calculate
+    average = sum(amounts) / len(amounts) if amounts else 0.0
+    # output
+    print(f"Average: {average:.2f}")
+
+# After
+def read_amounts(path):
+    with open(path) as f:
+        return [float(line) for line in f if line.strip()]
+
+def mean(amounts):
+    return sum(amounts) / len(amounts) if amounts else 0.0
+
+def report(path):
+    print(f"Average: {mean(read_amounts(path)):.2f}")</code></pre>
+        <p>
+          The calculation can now be tested without a file or captured output.
+          Stop when each piece has a clear name. Ten three-line helpers that
+          are each called once can be harder to follow than the original.
+        </p>
+
+        <h2>Find Python code smells automatically</h2>
+        <p>
+          A linter finds the mechanical cases faster than any reviewer.
+          <a href="https://docs.astral.sh/ruff/rules/" target="_blank" rel="noreferrer">Ruff</a>
+          has rules for several of the smells above:
+        </p>
+        <pre><code>ruff check --select B006,E722,BLE001,C901,FBT001 .</code></pre>
+        <ul>
+          <li><code>B006</code>: mutable default arguments.</li>
+          <li><code>E722</code> and <code>BLE001</code>: bare and overly broad
+              exception handlers.</li>
+          <li><code>C901</code>: functions with too many branches.</li>
+          <li><code>FBT001</code>: positional arguments annotated as
+              <code>bool</code>. Unannotated flags slip past it.</li>
+        </ul>
+        <p>
+          Linters are weaker on smells 5 to 7, which depend on what the code
+          is for. That is where a reviewer, human or AI, earns their keep.
+          <a href="/">Code Studio</a> can help here: select a function, and
+          Claude suggests refactorings that open with a one- or two-sentence
+          reason, so you can judge the argument before you accept the change.
+          It uses your own Anthropic API key, and the core tools are free to
+          try (see <a href="/pricing.html">plans and pricing</a>).
+        </p>
+
+        <h2>Which smells to fix first</h2>
+        <ul>
+          <li><strong>Fix now:</strong> mutable defaults and swallowed
+              exceptions. They hide real failures.</li>
+          <li><strong>Fix when you are next in the file:</strong> nesting,
+              flags, loose dicts and overgrown functions.</li>
+          <li><strong>Leave alone:</strong> ugly code that works, is isolated
+              and never changes.</li>
+        </ul>
+        <p>
+          On an older codebase, turning on every rule at once produces a wall
+          of warnings that everyone learns to ignore. Start with
+          <code>B006</code> and <code>E722</code>, clear the existing hits, and
+          enforce both in CI. Add the next rule once those stay clean.
+        </p>
+        <p>
+          Whichever smell you pick, get a test around the current behaviour, change
+          one thing, and commit. Our guide to
+          <a href="/blog/how-to-refactor-legacy-code-with-ai.html">refactoring legacy code with AI</a>
+          covers that loop in detail, including what to do when there are no
+          tests at all.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn primary" href="/#platforms">Get Code Studio</a>
+          <a class="btn ghost" href="/blog/">More from the blog</a>
+        </div>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Code Studio by farseman · Powered by Claude ·
+        <a href="https://www.npmjs.com/package/@farseman/code-studio" target="_blank" rel="noreferrer">CLI on npm</a> ·
+        <a href="https://open-vsx.org/extension/farseman/code-studio" target="_blank" rel="noreferrer">Extension on Open VSX</a> ·
+        <a href="/blog/">Blog</a> ·
+        <a href="/privacy.html">Privacy</a>
+      </p>
+    </footer>
+  </body>
+</html>
